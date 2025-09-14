@@ -20,7 +20,6 @@ opt-level = "z"
 [dependencies]
 esp-ec-sensor = { path = "../.." }
 simple_ds18b20_temp_sensor = { git = "https://github.com/junkei-okinawa/esp-temp-sensor.git" }
-# simple_ds18b20_temp_sensor = { path = "/Users/junkei/Documents/FarmVerse/sensors/esp-temp-sensor" }
 esp-idf-svc = "0.51.0"
 esp-idf-hal = "0.45.2"
 esp-idf-sys = "0.36.1"
