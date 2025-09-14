@@ -1,0 +1,19 @@
+# XIAO ESP32S3 EC/TDS + Temperature Sensor Configuration
+
+# Temperature sensor settings
+temperature_offset_celsius = 0.7
+
+# EC sensor calibration points
+ec_zero_point_adc = 0
+ec_reference_adc = 1337
+ec_reference_ec_us_cm = 7300.0
+
+# TDS conversion factor (typically 400-700)
+ec_tds_factor = 500.0
+
+# Temperature coefficient for EC compensation (reduced for better accuracy)
+ec_temp_coefficient = 0.015
+
+# Measurement settings
+measurement_interval_seconds = 5
+measurement_adc_samples = 10

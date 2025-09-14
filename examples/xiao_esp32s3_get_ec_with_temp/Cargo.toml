@@ -1,0 +1,33 @@
+[package]
+name = "xiao_esp32s3_ec_with_temp"
+version = "0.1.0"
+authors = ["Your Name <your.email@example.com>"]
+edition = "2021"
+resolver = "2"
+rust-version = "1.71"
+description = "Production-grade ESP32S3 EC/TDS and temperature sensor application"
+license = "MIT"
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+
+[profile.dev]
+debug = true
+opt-level = "z"
+
+[dependencies]
+esp-ec-sensor = { path = "../.." }
+simple_ds18b20_temp_sensor = { git = "https://github.com/junkei-okinawa/esp-temp-sensor.git" }
+# simple_ds18b20_temp_sensor = { path = "/Users/junkei/Documents/FarmVerse/sensors/esp-temp-sensor" }
+esp-idf-svc = "0.51.0"
+esp-idf-hal = "0.45.2"
+esp-idf-sys = "0.36.1"
+log = "0.4"
+anyhow = "1.0"
+toml-cfg = "=0.2"
+serde = { version = "1.0", features = ["derive"] }
+
+[build-dependencies]
+embuild = { version = "0.33", features = ["espidf"] }
