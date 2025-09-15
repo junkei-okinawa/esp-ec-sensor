@@ -224,6 +224,70 @@ impl<T: ADCPin<Adc = ADC1>> EcSensor<T> {
         Ok(())
     }
 
+    /// 生ADC値を読み取る（低レベルAPI）
+    /// 
+    /// 電源制御は行わず、純粋にADCからの値を読み取ります。
+    /// アプリ側で電源制御やタイミングを管理したい場合に使用してください。
+    /// 
+    /// # Returns
+    /// ADC値（0-4095の範囲）
+    /// 
+    /// # Example
+    /// ```no_run
+    /// // アプリ側で電源制御とタイミングを管理
+    /// ec_sensor.power_on()?;
+    /// std::thread::sleep(std::time::Duration::from_millis(100));
+    /// let adc_value = ec_sensor.read_adc_raw()?;
+    /// ec_sensor.power_off()?;
+    /// ```
+    pub fn read_adc_raw(&mut self) -> Result<u16, EspError> {
+        if let Some(ref mut adc_components) = self.adc_components {
+            adc_components.adc_channel.read()
+        } else {
+            error!("ADC components not initialized. Use new() method with proper peripherals.");
+            Err(EspError::from(esp_idf_sys::ESP_ERR_INVALID_STATE).unwrap())
+        }
+    }
+
+    /// 複数回サンプリングして平均値を取得（低レベルAPI）
+    /// 
+    /// 指定した回数ADCを読み取り、平均値を返します。
+    /// 電源制御は行わないため、アプリ側で事前に電源をONにしておいてください。
+    /// 
+    /// # Arguments
+    /// * `sample_count` - サンプリング回数
+    /// * `delay_ms` - サンプル間の待機時間（ミリ秒）
+    /// 
+    /// # Returns
+    /// 平均ADC値（0-4095の範囲）
+    /// 
+    /// # Example
+    /// ```no_run
+    /// // アプリ側でノイズ対策のため10回平均を取得
+    /// ec_sensor.power_on()?;
+    /// let avg_adc = ec_sensor.read_adc_averaged(10, 10)?;
+    /// let voltage = ec_sensor.adc_to_voltage(avg_adc)?;
+    /// ec_sensor.power_off()?;
+    /// ```
+    pub fn read_adc_averaged(&mut self, sample_count: u8, delay_ms: u32) -> Result<u16, EspError> {
+        if sample_count == 0 {
+            return Err(EspError::from(esp_idf_sys::ESP_ERR_INVALID_ARG).unwrap());
+        }
+
+        let mut adc_sum = 0u32;
+        
+        for _ in 0..sample_count {
+            let adc_value = self.read_adc_raw()?;
+            adc_sum += adc_value as u32;
+            
+            if delay_ms > 0 {
+                FreeRtos::delay_ms(delay_ms);
+            }
+        }
+        
+        Ok((adc_sum / sample_count as u32) as u16)
+    }
+
     /// ADC値を電圧に変換（キャリブレーション込み）
     /// 
     /// 12ビットADCの値（0-4095）を電圧（mV）に変換します。
@@ -277,31 +341,11 @@ impl<T: ADCPin<Adc = ADC1>> EcSensor<T> {
     /// 内蔵ADCを使用してEC/TDS値を測定（自動電源制御付き）
     /// newメソッドで初期化されている必要があります。
     pub fn measure(&mut self, temperature: Option<f32>) -> Result<EcReading, EspError> {
-        // ADCコンポーネントが設定されているかチェック
-        if self.adc_components.is_none() {
-            error!("ADC components not initialized. Use new() method with proper peripherals.");
-            return Err(EspError::from(esp_idf_sys::ESP_ERR_INVALID_STATE).unwrap());
-        }
-        
         // 電源制御ピンが設定されている場合、電源をON
         self.power_on()?;
         
         // 複数回測定して平均化（ノイズ対策）
-        let mut adc_sum = 0u32;
-        let sample_count = 10;
-        
-        for _ in 0..sample_count {
-            // ADCコンポーネントからチャンネルを取得して測定
-            let adc_value = if let Some(ref mut adc_components) = self.adc_components {
-                adc_components.adc_channel.read()?
-            } else {
-                return Err(EspError::from(esp_idf_sys::ESP_ERR_INVALID_STATE).unwrap());
-            };
-            adc_sum += adc_value as u32;
-            FreeRtos::delay_ms(10); // 測定間隔
-        }
-        
-        let adc_average = (adc_sum / sample_count) as u16;
+        let adc_average = self.read_adc_averaged(10, 10)?;
         
         // 測定実行
         let result = self.measure_from_adc(adc_average, temperature);

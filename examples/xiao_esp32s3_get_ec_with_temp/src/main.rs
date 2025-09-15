@@ -19,6 +19,28 @@
 //! - GPIO1はADC1に接続されており、WiFiとの競合を避けることができます。
 //! - DS18B20温度センサーはRMTベースの1-Wireドライバーを使用します。
 //! - 両方のセンサーがGPIO制御電源により省電力化されています。
+//!
+//! ## API使用方法の選択肢
+//! 
+//! ### 高レベルAPI（このexample）: 簡単な統合測定
+//! ```rust
+//! // 自動電源制御、温度補正込みEC/TDS計算
+//! let temperature = temp_sensor.read_temperature()?;
+//! let reading = ec_sensor.measure(Some(temperature))?;
+//! ```
+//! 
+//! ### 低レベルAPI: アプリ側での柔軟な制御
+//! ```rust
+//! // 独自の温度補正アルゴリズムや省電力制御
+//! ec_sensor.power_on()?;
+//! let raw_adc = ec_sensor.read_adc_raw()?;
+//! ec_sensor.power_off()?;
+//! 
+//! let voltage = ec_sensor.adc_to_voltage(raw_adc)?;
+//! let custom_ec = my_temperature_compensation(voltage, temperature);
+//! ```
+//! 
+//! 詳細な低レベルAPI使用例は `examples/xiao_esp32s3_low_level_api` を参照してください。
 
 use esp_ec_sensor::{EcSensor, SensorConfig};
 use simple_ds18b20_temp_sensor::TempSensor;

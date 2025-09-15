@@ -10,6 +10,30 @@
 //!
 //! ## 注意
 //! GPIO1はADC1に接続されており、WiFiとの競合を避けることができます。
+//!
+//! ## API使用方法の選択肢
+//! 
+//! ### 高レベルAPI（このexample）: 簡単な統合測定
+//! ```rust
+//! // 自動電源制御、ADC平均化、EC/TDS計算まで全自動
+//! let reading = ec_sensor.measure(Some(25.0))?;
+//! println!("EC: {:.1} μS/cm, TDS: {:.1} ppm", reading.ec_us_cm, reading.tds_ppm);
+//! ```
+//! 
+//! ### 低レベルAPI: アプリ側での柔軟な制御
+//! ```rust
+//! // アプリ側で電源制御、タイミング、計算を完全制御
+//! ec_sensor.power_on()?;
+//! let adc_value = ec_sensor.read_adc_raw()?;           // 単発ADC読み取り
+//! let avg_adc = ec_sensor.read_adc_averaged(10, 10)?;  // 複数回平均化
+//! let voltage_mv = ec_sensor.adc_to_voltage(adc_value)?; // 電圧変換
+//! ec_sensor.power_off()?;
+//! 
+//! // アプリ独自のEC計算ロジック
+//! let custom_ec = custom_calculation(voltage_mv, temperature);
+//! ```
+//! 
+//! 詳細な低レベルAPI使用例は `examples/xiao_esp32s3_low_level_api` を参照してください。
 
 use esp_ec_sensor::{EcSensor, SensorConfig};
 use esp_idf_svc::hal::peripherals::Peripherals;
