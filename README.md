@@ -53,6 +53,7 @@ DS18B20 Temperature Sensor:
 
 - **[xiao_esp32s3_get_ec](examples/xiao_esp32s3_get_ec/)**: 基本的なEC/TDS測定
 - **[xiao_esp32s3_get_ec_with_temp](examples/xiao_esp32s3_get_ec_with_temp/)**: EC/TDS + 温度測定の統合例
+- **[xiao_esp32s3_low_level_api](examples/xiao_esp32s3_low_level_api/)**: 低レベルAPIを使用したEC/TDS測定
 
 各exampleには以下が含まれます：
 - 完全な配線図とコメント
